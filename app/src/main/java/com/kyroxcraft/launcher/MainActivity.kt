@@ -1,14 +1,14 @@
-
 package com.kyroxcraft.launcher
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -16,106 +16,224 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Background = Color(0xFF090711)
-private val Purple = Color(0xFF9B5CFF)
-private val Panel = Color(0xFF171322)
+private val Background = Color(0xFF09090C)
+private val Panel = Color(0xFF151419)
+private val Raspberry = Color(0xFF963653)
+private val TextWhite = Color(0xFFF2EEF1)
+private val Muted = Color(0xFF89838C)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            KyroxApp()
+            KyroxLauncher()
         }
     }
 }
 
 @Composable
-fun KyroxApp() {
-    MaterialTheme {
+fun KyroxLauncher() {
+    var selectedMenu by remember { mutableStateOf("Главная") }
+    var selectedVersion by remember { mutableStateOf("1.20.1") }
+
+    val versions = listOf("1.21.4", "1.21.1", "1.20.1", "1.19.4")
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background)
+            .padding(18.dp)
+    ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .background(Background)
-                .padding(22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .width(190.dp)
+                .fillMaxHeight()
+                .background(Panel, RoundedCornerShape(18.dp))
+                .padding(16.dp)
         ) {
-            Spacer(Modifier.height(35.dp))
-
             Text(
                 "KYROX",
-                color = Purple,
-                fontSize = 36.sp,
+                color = TextWhite,
+                fontSize = 25.sp,
                 fontWeight = FontWeight.Black
             )
-
             Text(
-                "CRAFT",
-                color = Color.White,
-                fontSize = 19.sp,
-                letterSpacing = 8.sp
+                "CRAFT LAUNCHER",
+                color = Raspberry,
+                fontSize = 10.sp,
+                letterSpacing = 2.sp
             )
 
-            Spacer(Modifier.height(45.dp))
+            Spacer(Modifier.height(35.dp))
 
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = Panel
-                ),
-                shape = RoundedCornerShape(22.dp),
-                modifier = Modifier.fillMaxWidth()
+            listOf("Главная", "Версии", "Настройки", "Аккаунт").forEach { item ->
+                val active = selectedMenu == item
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 5.dp)
+                        .background(
+                            if (active) Color(0xFF30202A) else Color.Transparent,
+                            RoundedCornerShape(10.dp)
+                        )
+                        .clickable { selectedMenu = item }
+                        .padding(13.dp)
+                ) {
+                    Text(
+                        item,
+                        color = if (active) TextWhite else Muted,
+                        fontSize = 14.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            Text("KYROX CRAFT", color = Muted, fontSize = 10.sp)
+            Text("EARLY BUILD", color = Raspberry, fontSize = 10.sp)
+        }
+
+        Spacer(Modifier.width(18.dp))
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(Panel, RoundedCornerShape(18.dp))
+                .padding(24.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(Modifier.padding(22.dp)) {
+                Column {
+                    Text(
+                        selectedMenu.uppercase(),
+                        color = TextWhite,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Твой Minecraft. Твои правила.",
+                        color = Muted,
+                        fontSize = 12.sp
+                    )
+                }
+
+                Text(
+                    "KYROX",
+                    color = Raspberry,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(Modifier.height(24.dp))
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .background(
+                        Color(0xFF1B171D),
+                        RoundedCornerShape(16.dp)
+                    )
+                    .padding(22.dp)
+            ) {
+                Column(
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
                     Text(
                         "MINECRAFT JAVA",
-                        color = Color.LightGray,
-                        fontSize = 13.sp
+                        color = Raspberry,
+                        fontSize = 12.sp,
+                        letterSpacing = 2.sp
                     )
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     Text(
-                        "Ready to play?",
-                        color = Color.White,
-                        fontSize = 25.sp,
+                        "Добро пожаловать",
+                        color = TextWhite,
+                        fontSize = 29.sp,
                         fontWeight = FontWeight.Bold
                     )
 
-                    Spacer(Modifier.height(25.dp))
+                    Text(
+                        "В Kyrox Craft Launcher",
+                        color = Muted,
+                        fontSize = 14.sp
+                    )
+
+                    Spacer(Modifier.height(24.dp))
+
+                    Text(
+                        "ВЕРСИЯ ИГРЫ",
+                        color = Muted,
+                        fontSize = 10.sp
+                    )
+
+                    Spacer(Modifier.height(7.dp))
+
+                    var expanded by remember { mutableStateOf(false) }
+
+                    Box {
+                        OutlinedButton(
+                            onClick = { expanded = true },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = TextWhite
+                            )
+                        ) {
+                            Text("Java $selectedVersion  ▼")
+                        }
+
+                        DropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false }
+                        ) {
+                            versions.forEach { version ->
+                                DropdownMenuItem(
+                                    text = { Text(version) },
+                                    onClick = {
+                                        selectedVersion = version
+                                        expanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(20.dp))
 
                     Button(
-                        onClick = {},
+                        onClick = { },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Purple
+                            containerColor = Raspberry
                         ),
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .width(190.dp)
+                            .height(48.dp)
                     ) {
-                        Text("LAUNCH GAME")
+                        Text(
+                            "ИГРАТЬ",
+                            color = TextWhite,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 2.sp
+                        )
                     }
                 }
             }
 
-            Spacer(Modifier.height(25.dp))
+            Spacer(Modifier.height(12.dp))
 
             Text(
-                "GAME VERSIONS",
-                color = Purple,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(Modifier.height(15.dp))
-
-            Text(
-                "No versions installed",
-                color = Color.Gray
-            )
-
-            Spacer(Modifier.weight(1f))
-
-            Text(
-                "KYROX CRAFT • VERSION 1.0",
-                color = Color.DarkGray,
-                fontSize = 11.sp
+                "KYROX CRAFT  •  VERSION 0.1.0",
+                color = Muted,
+                fontSize = 10.sp
             )
         }
     }
