@@ -68,7 +68,8 @@ fun Launcher() {
         }
     }
 
-        if (menu == 1) AccountDialog { menu = 0 } if (open) AlertDialog(
+        if (menu == 1) AccountDialog { menu = 0 } 
+    if (open) AlertDialog(
         onDismissRequest = { open = false },
         confirmButton = {},
         title = { Text("Версия игры") },
