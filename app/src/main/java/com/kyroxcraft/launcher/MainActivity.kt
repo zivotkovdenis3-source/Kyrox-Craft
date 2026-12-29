@@ -15,6 +15,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.URL
 
 private val Background = Color(0xFF09090C)
 private val Panel = Color(0xFF151419)
@@ -35,8 +39,50 @@ class MainActivity : ComponentActivity() {
 fun KyroxLauncher() {
     var selectedMenu by remember { mutableStateOf("Главная") }
     var selectedVersion by remember { mutableStateOf("1.20.1") }
+    var expanded by remember { mutableStateOf(false) }
 
-    val versions = listOf("1.21.4", "1.21.1", "1.20.1", "1.19.4")
+    val versions = remember { mutableStateListOf<String>() }
+    var versionsLoading by remember { mutableStateOf(true) }
+    var versionsError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        try {
+            val loadedVersions = withContext(Dispatchers.IO) {
+                val connection = URL(
+                    "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+                ).openConnection()
+
+                connection.connectTimeout = 15000
+                connection.readTimeout = 15000
+
+                val json = connection.getInputStream()
+                    .bufferedReader()
+                    .use { it.readText() }
+
+                val versionArray = JSONObject(json)
+                    .getJSONArray("versions")
+
+                buildList {
+                    for (i in 0 until versionArray.length()) {
+                        val version = versionArray.getJSONObject(i)
+                        add(version.getString("id"))
+                    }
+                }
+            }
+
+            versions.clear()
+            versions.addAll(loadedVersions)
+
+            if (selectedVersion !in versions && versions.isNotEmpty()) {
+                selectedVersion = versions.first()
+            }
+
+            versionsLoading = false
+        } catch (e: Exception) {
+            versionsError = "Не удалось загрузить версии"
+            versionsLoading = false
+        }
+    }
 
     Row(
         modifier = Modifier
@@ -57,6 +103,7 @@ fun KyroxLauncher() {
                 fontSize = 25.sp,
                 fontWeight = FontWeight.Black
             )
+
             Text(
                 "CRAFT LAUNCHER",
                 color = Raspberry,
@@ -74,7 +121,8 @@ fun KyroxLauncher() {
                         .fillMaxWidth()
                         .padding(vertical = 5.dp)
                         .background(
-                            if (active) Color(0xFF30202A) else Color.Transparent,
+                            if (active) Color(0xFF30202A)
+                            else Color.Transparent,
                             RoundedCornerShape(10.dp)
                         )
                         .clickable { selectedMenu = item }
@@ -84,7 +132,8 @@ fun KyroxLauncher() {
                         item,
                         color = if (active) TextWhite else Muted,
                         fontSize = 14.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+                        fontWeight = if (active) FontWeight.Bold
+                        else FontWeight.Normal
                     )
                 }
             }
@@ -116,6 +165,7 @@ fun KyroxLauncher() {
                         fontSize = 23.sp,
                         fontWeight = FontWeight.Bold
                     )
+
                     Text(
                         "Твой Minecraft. Твои правила.",
                         color = Muted,
@@ -178,8 +228,6 @@ fun KyroxLauncher() {
 
                     Spacer(Modifier.height(7.dp))
 
-                    var expanded by remember { mutableStateOf(false) }
-
                     Box {
                         OutlinedButton(
                             onClick = { expanded = true },
@@ -194,17 +242,49 @@ fun KyroxLauncher() {
                             expanded = expanded,
                             onDismissRequest = { expanded = false }
                         ) {
-                            versions.forEach { version ->
-                                DropdownMenuItem(
-                                    text = { Text(version) },
-                                    onClick = {
-                                        selectedVersion = version
-                                        expanded = false
+                            when {
+                                versionsLoading -> {
+                                    DropdownMenuItem(
+                                        text = { Text("Загрузка версий...") },
+                                        onClick = {},
+                                        enabled = false
+                                    )
+                                }
+
+                                versionsError != null -> {
+                                    DropdownMenuItem(
+                                        text = { Text(versionsError!!) },
+                                        onClick = {},
+                                        enabled = false
+                                    )
+                                }
+
+                                else -> {
+                                    versions.forEach { version ->
+                                        DropdownMenuItem(
+                                            text = { Text(version) },
+                                            onClick = {
+                                                selectedVersion = version
+                                                expanded = false
+                                            }
+                                        )
                                     }
-                                )
+                                }
                             }
                         }
                     }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Text(
+                        when {
+                            versionsLoading -> "Подключение к Mojang..."
+                            versionsError != null -> versionsError!!
+                            else -> "Доступно версий: ${versions.size}"
+                        },
+                        color = Muted,
+                        fontSize = 10.sp
+                    )
 
                     Spacer(Modifier.height(20.dp))
 
