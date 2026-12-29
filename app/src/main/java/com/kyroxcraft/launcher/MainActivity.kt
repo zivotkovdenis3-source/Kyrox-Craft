@@ -126,11 +126,7 @@ fun Launcher() {
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = { status = "Запуск игры ещё не готов" },
-                            colors = ButtonDefaults.buttonColors(containerColor = Crimson),
-                            shape = RoundedCornerShape(10.dp)
-                        ) { Text("ИГРАТЬ", color = Color.White, fontWeight = FontWeight.Bold) }
+                        PlayButton(version) { status = it }
                         Button(
                             onClick = { open = true },
                             colors = ButtonDefaults.buttonColors(containerColor = Back),
