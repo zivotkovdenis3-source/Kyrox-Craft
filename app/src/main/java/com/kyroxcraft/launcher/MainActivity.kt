@@ -6,11 +6,14 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -20,301 +23,143 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
 
-private val Background = Color(0xFF09090C)
-private val Panel = Color(0xFF151419)
-private val Raspberry = Color(0xFF963653)
-private val TextWhite = Color(0xFFF2EEF1)
-private val Muted = Color(0xFF89838C)
+private val Back = Color(0xFF0B0B0D)
+private val Panel = Color(0xFF17171B)
+private val Grey = Color(0xFF3A3A41)
+private val Crimson = Color(0xFFC2184B)
+private val Muted = Color(0xFF9A969E)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            KyroxLauncher()
+        setContent { MaterialTheme(colorScheme = darkColorScheme()) { Launcher() } }
+    }
+}
+
+@Composable
+fun Launcher() {
+    var menu by remember { mutableStateOf(0) }
+    var version by remember { mutableStateOf("...") }
+    var versions by remember { mutableStateOf(listOf<String>()) }
+    var open by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Загрузка версий...") }
+
+    LaunchedEffect(Unit) {
+        try {
+            versions = withContext(Dispatchers.IO) {
+                val text = URL("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json").readText()
+                val array = JSONObject(text).getJSONArray("versions")
+                (0 until array.length())
+                    .map { array.getJSONObject(it) }
+                    .filter { it.getString("type") == "release" }
+                    .map { it.getString("id") }
+            }
+            version = versions.first()
+            status = "Доступно версий: ${versions.size}"
+        } catch (e: Exception) {
+            status = "Не удалось загрузить версии"
+        }
+    }
+
+    Row(
+        Modifier.fillMaxSize().background(Back).safeDrawingPadding().padding(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Column(
+            Modifier.width(60.dp).fillMaxHeight()
+                .background(Panel, RoundedCornerShape(16.dp)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly
+        ) {
+            Text("KC", color = Crimson, fontSize = 20.sp, fontWeight = FontWeight.Black)
+            listOf("▶", "☺", "▦", "⚙").forEachIndexed { i, icon ->
+                Box(
+                    Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
+                        .background(if (menu == i) Crimson else Back)
+                        .clickable { menu = i },
+                    contentAlignment = Alignment.Center
+                ) { Text(icon, color = Color.White, fontSize = 18.sp) }
+            }
+        }
+
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.weight(2f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp))
+                        .background(Brush.linearGradient(listOf(Grey, Crimson, Back)))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(
+                            listOf("Minecraft $version", "Аккаунт", "Версии", "Настройки")[menu],
+                            color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (menu == 0) status else "Этот раздел скоро появится",
+                            color = Color.White, fontSize = 12.sp
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { status = "Запуск игры ещё не готов" },
+                            colors = ButtonDefaults.buttonColors(containerColor = Crimson),
+                            shape = RoundedCornerShape(10.dp)
+                        ) { Text("ИГРАТЬ", color = Color.White, fontWeight = FontWeight.Bold) }
+                        Box {
+                            Button(
+                                onClick = { open = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = Back),
+                                shape = RoundedCornerShape(10.dp)
+                            ) { Text("$version ▼", color = Color.White) }
+                            DropdownMenu(
+                                expanded = open,
+                                onDismissRequest = { open = false },
+                                modifier = Modifier.heightIn(max = 220.dp)
+                            ) {
+                                versions.forEach { v ->
+                                    DropdownMenuItem(
+                                        text = { Text(v) },
+                                        onClick = { version = v; open = false }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Column(
+                    Modifier.width(150.dp).fillMaxHeight()
+                        .background(Panel, RoundedCornerShape(16.dp)).padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        Modifier.size(56.dp).background(Grey, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) { Text("K", color = Color.White, fontSize = 26.sp) }
+                    Spacer(Modifier.height(8.dp))
+                    Text("Игрок", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Вход не выполнен", color = Muted, fontSize = 11.sp)
+                }
+            }
+
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NewsCard("Новости", "Первый дизайн Kyrox Craft", Modifier.weight(1f))
+                NewsCard("Скоро", "Смена цвета и RGB", Modifier.weight(1f))
+                NewsCard("Моды", "Раздел в разработке", Modifier.weight(1f))
+            }
         }
     }
 }
 
 @Composable
-fun KyroxLauncher() {
-    var selectedMenu by remember { mutableStateOf("Главная") }
-    var selectedVersion by remember { mutableStateOf("1.20.1") }
-    var expanded by remember { mutableStateOf(false) }
-
-    val versions = remember { mutableStateListOf<String>() }
-    var versionsLoading by remember { mutableStateOf(true) }
-    var versionsError by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        try {
-            val loadedVersions = withContext(Dispatchers.IO) {
-                val connection = URL(
-                    "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
-                ).openConnection()
-
-                connection.connectTimeout = 15000
-                connection.readTimeout = 15000
-
-                val json = connection.getInputStream()
-                    .bufferedReader()
-                    .use { it.readText() }
-
-                val versionArray = JSONObject(json)
-                    .getJSONArray("versions")
-
-                buildList {
-                    for (i in 0 until versionArray.length()) {
-                        val version = versionArray.getJSONObject(i)
-                        add(version.getString("id"))
-                    }
-                }
-            }
-
-            versions.clear()
-            versions.addAll(loadedVersions)
-
-            if (selectedVersion !in versions && versions.isNotEmpty()) {
-                selectedVersion = versions.first()
-            }
-
-            versionsLoading = false
-        } catch (e: Exception) {
-            versionsError = "Не удалось загрузить версии"
-            versionsLoading = false
-        }
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Background)
-            .padding(18.dp)
+fun NewsCard(title: String, text: String, modifier: Modifier) {
+    Column(
+        modifier.fillMaxHeight().background(Panel, RoundedCornerShape(14.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.Center
     ) {
-        Column(
-            modifier = Modifier
-                .width(190.dp)
-                .fillMaxHeight()
-                .background(Panel, RoundedCornerShape(18.dp))
-                .padding(16.dp)
-        ) {
-            Text(
-                "KYROX",
-                color = TextWhite,
-                fontSize = 25.sp,
-                fontWeight = FontWeight.Black
-            )
-
-            Text(
-                "CRAFT LAUNCHER",
-                color = Raspberry,
-                fontSize = 10.sp,
-                letterSpacing = 2.sp
-            )
-
-            Spacer(Modifier.height(35.dp))
-
-            listOf("Главная", "Версии", "Настройки", "Аккаунт").forEach { item ->
-                val active = selectedMenu == item
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 5.dp)
-                        .background(
-                            if (active) Color(0xFF30202A)
-                            else Color.Transparent,
-                            RoundedCornerShape(10.dp)
-                        )
-                        .clickable { selectedMenu = item }
-                        .padding(13.dp)
-                ) {
-                    Text(
-                        item,
-                        color = if (active) TextWhite else Muted,
-                        fontSize = 14.sp,
-                        fontWeight = if (active) FontWeight.Bold
-                        else FontWeight.Normal
-                    )
-                }
-            }
-
-            Spacer(Modifier.weight(1f))
-
-            Text("KYROX CRAFT", color = Muted, fontSize = 10.sp)
-            Text("EARLY BUILD", color = Raspberry, fontSize = 10.sp)
-        }
-
-        Spacer(Modifier.width(18.dp))
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .background(Panel, RoundedCornerShape(18.dp))
-                .padding(24.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        selectedMenu.uppercase(),
-                        color = TextWhite,
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        "Твой Minecraft. Твои правила.",
-                        color = Muted,
-                        fontSize = 12.sp
-                    )
-                }
-
-                Text(
-                    "KYROX",
-                    color = Raspberry,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .background(
-                        Color(0xFF1B171D),
-                        RoundedCornerShape(16.dp)
-                    )
-                    .padding(22.dp)
-            ) {
-                Column(
-                    modifier = Modifier.align(Alignment.CenterStart)
-                ) {
-                    Text(
-                        "MINECRAFT JAVA",
-                        color = Raspberry,
-                        fontSize = 12.sp,
-                        letterSpacing = 2.sp
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Text(
-                        "Добро пожаловать",
-                        color = TextWhite,
-                        fontSize = 29.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        "В Kyrox Craft Launcher",
-                        color = Muted,
-                        fontSize = 14.sp
-                    )
-
-                    Spacer(Modifier.height(24.dp))
-
-                    Text(
-                        "ВЕРСИЯ ИГРЫ",
-                        color = Muted,
-                        fontSize = 10.sp
-                    )
-
-                    Spacer(Modifier.height(7.dp))
-
-                    Box {
-                        OutlinedButton(
-                            onClick = { expanded = true },
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = TextWhite
-                            )
-                        ) {
-                            Text("Java $selectedVersion  ▼")
-                        }
-
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false }
-                        ) {
-                            when {
-                                versionsLoading -> {
-                                    DropdownMenuItem(
-                                        text = { Text("Загрузка версий...") },
-                                        onClick = {},
-                                        enabled = false
-                                    )
-                                }
-
-                                versionsError != null -> {
-                                    DropdownMenuItem(
-                                        text = { Text(versionsError!!) },
-                                        onClick = {},
-                                        enabled = false
-                                    )
-                                }
-
-                                else -> {
-                                    versions.forEach { version ->
-                                        DropdownMenuItem(
-                                            text = { Text(version) },
-                                            onClick = {
-                                                selectedVersion = version
-                                                expanded = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Text(
-                        when {
-                            versionsLoading -> "Подключение к Mojang..."
-                            versionsError != null -> versionsError!!
-                            else -> "Доступно версий: ${versions.size}"
-                        },
-                        color = Muted,
-                        fontSize = 10.sp
-                    )
-
-                    Spacer(Modifier.height(20.dp))
-
-                    Button(
-                        onClick = { },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Raspberry
-                        ),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .width(190.dp)
-                            .height(48.dp)
-                    ) {
-                        Text(
-                            "ИГРАТЬ",
-                            color = TextWhite,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 2.sp
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            Text(
-                "KYROX CRAFT  •  VERSION 0.1.0",
-                color = Muted,
-                fontSize = 10.sp
-            )
-        }
+        Text(title, color = Crimson, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = Muted, fontSize = 11.sp)
     }
 }
